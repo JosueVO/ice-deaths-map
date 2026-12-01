@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deaths Connected to ICE</title>
+<link rel="stylesheet" href="leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a memorial, quiet and exact; no decoration, every pin a person.
+   IDEA: a field map paired with a ledger of names, like a memorial wall.
+   PICTURE: the map itself, large, with pins that add up over time.
+   COLOUR and TYPE: grey land, white ground; deep red = custody, deep blue = operations. Source Serif 4 titles, Inter text.
+   LAYOUT: title and counts, then map beside a detail card (stacked on phones), then the ledger, then sources. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0f1316);--ink:light-dark(#15191c,#e8eaec);--muted:light-dark(#5b646b,#9aa3aa);
+ --sea:light-dark(#eef1f3,#151b1f);--land:light-dark(#fbfbfa,#232a30);--line:light-dark(#c9ced2,#3a434b);
+ --rule:light-dark(#e3e6e8,#2a3238);--panel:light-dark(#f6f7f8,#161c20);
+ --custody:light-dark(#a4161a,#ef5b5f);--op:light-dark(#1f4e8c,#6aa5f2);--ring:light-dark(#ffffff,#0f1316)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1340px;margin:0 auto}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.4vw,48px);max-width:22ch}
+h2{font-size:clamp(24px,3vw,32px)}
+.lede{max-width:62ch;margin:14px 0 0;color:var(--muted)}
+.stats{display:flex;flex-wrap:wrap;gap:12px 32px;margin:22px 0 0;padding:0;list-style:none}
+.stats b{display:block;font:600 clamp(26px,3.4vw,36px)/1 "Source Serif 4",Georgia,serif}
+.stats span{font-size:14px;color:var(--muted)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--custody);vertical-align:-1px;margin-right:6px}
+.dot.op{background:var(--op);border-radius:2px;transform:rotate(45deg) scale(.9)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 0;border-top:1px solid var(--rule)}
+.chip{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:22px;cursor:pointer;font-size:15px;user-select:none}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip:has(input:not(:checked)){opacity:.45}
+.chip:has(input:focus-visible),button:focus-visible,.names button:focus-visible,.pin:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button.btn{min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:22px;background:var(--bg);color:var(--ink);font:500 15px Inter,system-ui,sans-serif;cursor:pointer}
+.time{display:flex;align-items:center;gap:12px;flex:1 1 300px}
+.time input{flex:1;accent-color:var(--ink);height:44px}
+.time output{font-size:15px;white-space:nowrap;min-width:13ch}
+.count{font-size:14px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:20px;align-items:start}
+#map{height:clamp(420px,64vh,700px);border-radius:6px;background:var(--sea);border:1px solid var(--rule)}
+.leaflet-container{font:inherit;background:var(--sea)}
+.leaflet-control-attribution{font-size:11px;background:color-mix(in srgb,var(--bg) 80%,transparent)!important;color:var(--muted)}
+.leaflet-control-attribution a{color:var(--muted)}
+.leaflet-bar a{background:var(--bg);color:var(--ink);border-color:var(--rule)}
+.state{fill:var(--land);stroke:var(--line);stroke-width:.8;fill-opacity:1}
+.pin{border-radius:50%}
+.pin i{display:block;width:100%;height:100%;border-radius:50%;background:var(--custody);border:1.5px solid var(--ring);box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink) 30%,transparent)}
+.pin.operation i{background:var(--op);border-radius:2px;transform:rotate(45deg) scale(.92)}
+.pin.on{outline:2.5px solid var(--ink);outline-offset:3px}
+.card{background:var(--panel);border-radius:6px;padding:20px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.card h3{font:600 26px/1.1 "Source Serif 4",Georgia,serif;margin:6px 0 4px;text-wrap:balance}
+.card .meta{color:var(--muted);font-size:15px;margin:0}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--custody)}
+.tag.operation{color:var(--op)}
+.card p{margin:12px 0 0}
+.card .todo{color:var(--muted);font-style:italic}
+.accounts{display:grid;gap:10px;margin-top:14px}
+.accounts div{border-left:3px solid var(--rule);padding:2px 0 2px 12px;font-size:15px}
+.accounts h4{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--muted)}
+.src{margin-top:14px;font-size:14px}
+.src a{color:var(--ink);overflow-wrap:anywhere}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:0 28px;margin:18px 0 0;padding:0;list-style:none}
+.names li.yr{grid-column:1/-1}
+.names h3{font:600 20px "Source Serif 4",Georgia,serif;margin:22px 0 6px}
+.names button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);color:var(--ink);font:15px/1.35 Inter,system-ui,sans-serif;padding:8px 0;cursor:pointer;min-height:44px}
+.names button small{color:var(--muted);font-size:13px}
+.names button.on{font-weight:600}
+.note{font-size:14px;color:var(--muted);max-width:75ch}
+.note a{color:var(--ink)}
+#status{color:var(--muted);font-size:14px;margin:6px 0 0}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.card{position:static;max-height:none}}
+@media(max-width:600px){.count{margin-left:0}#map{height:58vh}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Deaths connected to ICE since January 2025</h1>
+  <p class="lede">Each pin is one person who died in Immigration and Customs Enforcement custody or during an immigration enforcement operation. Select a pin or a name to see who they were.</p>
+  <ul class="stats" id="stats"></ul>
+  <p id="status">Loading map data…</p>
+</header>
+
+<main class="band" style="padding-top:0">
+  <div class="controls">
+    <label class="chip"><input type="checkbox" id="fCustody" checked><span class="dot"></span>Died in custody</label>
+    <label class="chip"><input type="checkbox" id="fOp" checked><span class="dot op"></span>Died during an operation</label>
+    <button class="btn" id="tx" type="button">Zoom to Texas</button>
+    <button class="btn" id="us" type="button">Whole U.S.</button>
+  </div>
+  <div class="controls">
+    <button class="btn" id="play" type="button" aria-label="Play timeline">Play</button>
+    <div class="time"><input type="range" id="month" min="0" max="0" value="0" aria-label="Show deaths through month"><output id="monthLabel" for="month"></output></div>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="stage">
+    <div id="map" role="region" aria-label="Map of deaths"></div>
+    <aside class="card" id="card" aria-live="polite">
+      <p class="meta">Select a pin or a name.</p>
+      <p><span class="dot"></span>Red circles mark deaths in ICE custody, placed at the person's last detention facility.</p>
+      <p><span class="dot op"></span>Blue diamonds mark deaths during enforcement operations, placed at the approximate location.</p>
+      <p class="meta">Where several people died at one facility, their pins form a ring around it.</p>
+    </aside>
+  </div>
+</main>
+
+<section class="band">
+  <h2>Names</h2>
+  <p class="lede">Everyone shown on the map with the current filters, in order of death.</p>
+  <ul class="names" id="names"></ul>
+</section>
+
+<footer class="band">
+  <h2 style="font-size:22px">Sources and method</h2>
+  <p class="note">Deaths in custody: <a href="https://github.com/uclalawbehindbars/ICE_custody_mortality">UCLA Law Behind Bars Data Project, ICE custody mortality dataset</a> (validated file, updated November 19, 2026), built on records compiled by Andrew Free and checked against ICE press releases and detainee death reports. Each custody pin links to ICE's own notice.</p>
+  <p class="note">Deaths during operations: compiled from news coverage (Associated Press, Al Jazeera, NBC News, The Week, Newsweek, Michigan Advance and others), linked on each entry. Included are people who died during on-duty, interior immigration enforcement, either shot by agents or killed while fleeing them. Border incidents, an off-duty shooting, and shootings people survived are not included. Locations for these entries are approximate.</p>
+  <p class="note">Map shapes: U.S. Census Bureau cartographic boundaries via us-atlas. Built with Leaflet.</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+/* Optional street-map tiles for local use (blocked inside a claude.ai artifact).
+   Example: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png' */
+const TILE_URL = '';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+const fmtShort = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'});
+const fmtMonth = ym => new Date(ym + '-15T12:00:00').toLocaleDateString('en-US', {month:'long', year:'numeric'});
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const US = [[24.4,-125],[49.5,-66.9]], TX = [[25.8,-106.7],[36.6,-93.5]];
+
+const map = L.map('map', {zoomSnap:.25, minZoom:2, attributionControl:true}).fitBounds(US);
+map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+if (TILE_URL) L.tileLayer(TILE_URL, {attribution:'&copy; OpenStreetMap contributors &copy; CARTO', maxZoom:18}).addTo(map);
+
+let rows = [], months = [], selected = null, timer = null;
+const layer = L.layerGroup().addTo(map);
+
+function ring(groups) {
+  // Spread people who share one location into a small ring, recomputed per zoom.
+  for (const g of groups.values()) {
+    const n = g.length, r = n > 1 ? Math.min(5 + n * 1.6, 18) : 0;
+    const base = map.latLngToLayerPoint(g[0].ll);
+    g.forEach((row, i) => {
+      const a = 2 * Math.PI * i / n - Math.PI / 2;
+      row.marker.setLatLng(map.layerPointToLatLng(base.add([r * Math.cos(a), r * Math.sin(a)])));
+    });
+  }
+}
+let groups = new Map();
+map.on('zoomend', () => ring(groups));
+
+function visible() {
+  const showC = $('#fCustody').checked, showO = $('#fOp').checked;
+  const cutoff = months[+$('#month').value];
+  return rows.filter(r => (r.type === 'custody' ? showC : showO) && r.date_of_death.slice(0, 7) <= cutoff);
+}
+
+function render() {
+  const vis = visible();
+  layer.clearLayers();
+  vis.forEach(r => layer.addLayer(r.marker));
+  $('#monthLabel').textContent = 'Through ' + fmtMonth(months[+$('#month').value]);
+  $('#count').textContent = `Showing ${vis.length} of ${rows.length}`;
+  let html = '', year = '';
+  vis.forEach(r => {
+    if (r.year !== year) { year = r.year; html += `<li class="yr"><h3>${esc(year)}</h3></li>`; }
+    html += `<li><button type="button" data-id="${esc(r.id)}" class="${r === selected ? 'on' : ''}">`
+      + `<span class="dot${r.type === 'operation' ? ' op' : ''}"></span>${esc(r.name)}`
+      + `${r.age ? ', ' + esc(r.age) : ''}<br><small>${esc(r.country)} · ${esc(fmtShort(r.date_of_death))} · ${esc(r.city)}, ${esc(r.state)}</small></button></li>`;
+  });
+  $('#names').innerHTML = html || '<li class="note">No one matches these filters.</li>';
+}
+
+function show(r, pan) {
+  if (selected?.marker.getElement()) selected.marker.getElement().classList.remove('on');
+  selected = r;
+  r.marker.getElement()?.classList.add('on');
+  document.querySelectorAll('.names button.on').forEach(b => b.classList.remove('on'));
+  document.querySelector(`.names button[data-id="${CSS.escape(r.id)}"]`)?.classList.add('on');
+  const op = r.type === 'operation';
+  const inName = r.city && r.place_name.includes(r.city);
+  const place = [r.place_name, [inName ? '' : r.city, r.state].filter(Boolean).join(', ')].filter(Boolean).join(inName ? ', ' : ' · ');
+  const src = [r.source_1, r.source_2].filter(u => /^https?:\/\//.test(u))
+    .map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(op ? 'News source ' + (i + 1) : i ? 'ICE detainee death report' : 'ICE notice')}</a>`).join('<br>');
+  $('#card').innerHTML =
+    `<span class="tag ${r.type}">${op ? 'Died during an enforcement operation' : 'Died in ICE custody'}</span>`
+    + `<h3>${esc(r.name)}</h3>`
+    + `<p class="meta">${[r.age && esc(r.age), esc(r.country)].filter(Boolean).join(' · ')}</p>`
+    + `<p class="meta">${esc(fmtDate(r.date_of_death))}</p>`
+    + `<p>${esc(place)}</p>`
+    + (r.how_died ? `<p>${esc(r.how_died)}.</p>` : '')
+    + (r.profile ? `<p>${esc(r.profile)}</p>` : `<p class="todo">Profile not written yet.</p>`)
+    + (r.official_account || r.other_account ? `<div class="accounts">`
+      + (r.official_account ? `<div><h4>Official account</h4>${esc(r.official_account)}</div>` : '')
+      + (r.other_account ? `<div><h4>Other accounts</h4>${esc(r.other_account)}</div>` : '') + `</div>` : '')
+    + (src ? `<p class="src">${src}</p>` : '');
+  if (pan) map.setView(r.ll, Math.max(map.getZoom(), 6), {animate: !reduced});
+}
+
+$('#names').addEventListener('click', e => {
+  const b = e.target.closest('button[data-id]');
+  const r = b && rows.find(x => x.id === b.dataset.id);
+  if (r) { show(r, true); $('#map').scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block:'center'}); }
+});
+['#fCustody', '#fOp', '#month'].forEach(s => $(s).addEventListener('input', render));
+$('#tx').addEventListener('click', () => reduced ? map.fitBounds(TX) : map.flyToBounds(TX, {duration:.8}));
+$('#us').addEventListener('click', () => reduced ? map.fitBounds(US) : map.flyToBounds(US, {duration:.8}));
+$('#play').addEventListener('click', () => {
+  const s = $('#month'), b = $('#play');
+  if (timer) { clearInterval(timer); timer = null; b.textContent = 'Play'; return; }
+  if (+s.value >= +s.max) s.value = 0;
+  b.textContent = 'Pause'; render();
+  timer = setInterval(() => {
+    if (+s.value >= +s.max) { clearInterval(timer); timer = null; b.textContent = 'Play'; return; }
+    s.value = +s.value + 1; render();
+  }, reduced ? 120 : 450);
+});
+
+function stats() {
+  const n = t => rows.filter(t).length;
+  const items = [
+    [rows.length, 'people in total'],
+    [n(r => r.type === 'custody'), 'died in ICE custody'],
+    [n(r => r.type === 'operation'), 'died during operations'],
+    [n(r => r.state === 'TX'), 'in Texas'],
+  ];
+  $('#stats').innerHTML = items.map(([v, l]) => `<li><b>${esc(v)}</b><span>${esc(l)}</span></li>`).join('');
+}
+
+Promise.all([
+  fetch('states-10m.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+  fetch('deaths.csv').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }),
+]).then(([topo, csv]) => {
+  L.geoJSON(topojson.feature(topo, topo.objects.states), {
+    interactive:false, style:{className:'state'},
+  }).addTo(map);
+  rows = Papa.parse(csv, {header:true, skipEmptyLines:true}).data
+    .filter(r => r.lat && r.lng && r.date_of_death)
+    .sort((a, b) => a.date_of_death.localeCompare(b.date_of_death));
+  groups = new Map();
+  rows.forEach(r => {
+    r.ll = L.latLng(+r.lat, +r.lng);
+    r.marker = L.marker(r.ll, {
+      icon: L.divIcon({className:'pin ' + (r.type === 'operation' ? 'operation' : 'custody'), html:'<i></i>', iconSize:[12,12]}),
+      title: r.name, keyboard:true, riseOnHover:true,
+    }).on('click', () => show(r, false));
+    const key = (+r.lat).toFixed(3) + ',' + (+r.lng).toFixed(3);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  });
+  const first = rows[0].date_of_death.slice(0, 7), last = rows.at(-1).date_of_death.slice(0, 7);
+  for (let d = new Date(first + '-15'); ; d.setMonth(d.getMonth() + 1)) {
+    const ym = d.toISOString().slice(0, 7); months.push(ym); if (ym >= last) break;
+  }
+  $('#month').max = months.length - 1; $('#month').value = months.length - 1;
+  ring(groups); stats(); render();
+  $('#status').textContent = `Custody data through ${fmtDate(rows.filter(r => r.type === 'custody').at(-1).date_of_death)}.`;
+}).catch(err => {
+  $('#status').textContent = 'Could not load the data files. If you opened this page straight from a folder, run a local server in that folder (see README) and open it through http://localhost.';
+  console.error(err);
+});
+}
+</script>
+</body>
+</html>
