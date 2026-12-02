@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deaths Connected to ICE</title>
+<link rel="stylesheet" href="leaflet.css">
+<style>
+@font-face{font-family:"Source Sans Pro";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/source-sans-pro-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans Pro";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/source-sans-pro-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Source Sans Pro";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/source-sans-pro-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans Pro";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/source-sans-pro-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Merriweather";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/merriweather-latin-700-normal.woff2) format("woff2")}
+/* VOICE: a memorial, quiet and exact; every pin a person.
+   IDEA: the agency's own web palette, turned to show what its notices leave out. No seal, no wordmark, no government banner.
+   PICTURE: the map, large, with pins that add up over time.
+   COLOUR and TYPE: ICE.gov colors sampled from screenshots: navy #0c132c, bar blue #26436a, blue #1a4480, red #c41230, link #005289, grays #303030 #f0f0f0 #515f72. Merriweather titles, Source Sans Pro text (the U.S. Web Design System fonts ICE.gov is built on), self-hosted in fonts/.
+   LAYOUT: navy header with byline and counts, blue filter bar, gray timeline bar, map beside a card, names, navy footer. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0c132c);--ink:light-dark(#191919,#e8ebf1);--head:light-dark(#333333,#ffffff);--muted:light-dark(#515f72,#a9b4c4);
+ --navy:#0c132c;--bar:light-dark(#26436a,#1a2f4d);--soft:light-dark(#f0f0f0,#141c38);
+ --sea:light-dark(#eceef1,#0a1024);--land:light-dark(#ffffff,#1b2444);--line:light-dark(#c6cbd2,#34406a);--rule:light-dark(#dfe1e2,#26304f);
+ --custody:light-dark(#c41230,#f0566b);--op:light-dark(#1a4480,#7fa7e6);--link:light-dark(#005289,#8cc0f0);--ring:light-dark(#ffffff,#0c132c);
+ --focus:#2491ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans Pro","Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px);max-width:1340px;margin:0 auto}
+h1,h2{font-family:Merriweather,Georgia,serif;font-weight:700;line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px);color:var(--head)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+.top{background:var(--navy);color:#fff}
+.masthead{display:flex;align-items:center;gap:clamp(16px,2.4vw,28px)}
+.seal{flex:none;width:clamp(76px,9vw,116px);height:auto}
+.seal .ring{font:600 8.6px "Source Sans Pro","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.09em;fill:#ffffff}
+.seal .mid{font:700 18px Merriweather,Georgia,serif;fill:#ffffff}
+.byline{margin:0 0 14px;font-size:15px;color:#c9d1e0}
+.top h1{font-size:clamp(30px,4.4vw,48px);max-width:22ch;color:#fff}
+.top .lede{max-width:62ch;margin:14px 0 0;color:#c9d1e0}
+.stats{display:flex;flex-wrap:wrap;gap:12px 32px;margin:22px 0 0;padding:0;list-style:none}
+.stats b{display:block;font:700 clamp(26px,3.4vw,36px)/1 Merriweather,Georgia,serif;color:#fff}
+.stats span{font-size:15px;color:#c9d1e0}
+#status{color:#a9b4c4;font-size:15px;margin:10px 0 0}
+
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--custody);vertical-align:-1px;margin-right:7px;box-shadow:0 0 0 1.5px var(--ring)}
+.dot.op{background:var(--op);border-radius:2px;transform:rotate(45deg) scale(.9)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-block:12px}
+.bar{background:var(--bar);color:#fff}
+.bar .dot{box-shadow:0 0 0 1.5px #fff}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid rgba(255,255,255,.55);border-radius:4px;cursor:pointer;font-size:15px;user-select:none}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip:has(input:checked){background:#fff;color:#0c132c;border-color:#fff}
+.chip:has(input:not(:checked)){opacity:.6}
+.chip:has(input:not(:checked)) .dot{background:transparent}
+.chip:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:4px;font:600 15px "Source Sans Pro","Helvetica Neue",Helvetica,Arial,sans-serif;cursor:pointer}
+.bar .btn{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)}
+.pick select{min-height:44px;max-width:100%;padding:0 12px;border:1px solid #fff;border-radius:4px;background:#fff;color:#0c132c;font:600 15px "Source Sans Pro","Helvetica Neue",Helvetica,Arial,sans-serif;cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.state.on{stroke:var(--op);stroke-width:2;fill:color-mix(in srgb,var(--op) 7%,var(--land))}
+.soft{background:var(--soft)}
+.soft .btn{background:#1a4480;color:#fff;border:0;min-width:84px}
+.time{display:flex;align-items:center;gap:12px;flex:1 1 300px}
+.time input{flex:1;accent-color:#1a4480;height:44px}
+.time output{font-size:15px;white-space:nowrap;min-width:13ch}
+.count{font-size:15px;color:var(--muted);margin-left:auto;white-space:nowrap}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:20px;align-items:start}
+#map{height:clamp(420px,64vh,700px);border-radius:2px;background:var(--sea);border:1px solid var(--rule)}
+.leaflet-container{font:inherit;background:var(--sea)}
+.leaflet-control-attribution{font-size:11px;background:color-mix(in srgb,var(--bg) 80%,transparent)!important;color:var(--muted)}
+.leaflet-control-attribution a{color:var(--muted)}
+.leaflet-bar a{background:var(--bg);color:var(--ink);border-color:var(--rule)}
+.state{fill:var(--land);stroke:var(--line);stroke-width:.8;fill-opacity:1}
+.pin{border-radius:50%}
+.pin i{display:block;width:100%;height:100%;border-radius:50%;background:var(--custody);border:1.5px solid var(--ring);box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink) 30%,transparent)}
+.pin.operation i{background:var(--op);border-radius:2px;transform:rotate(45deg) scale(.92)}
+.pin.on{outline:2.5px solid var(--ink);outline-offset:3px}
+
+.card{background:var(--soft);border-radius:2px;padding:20px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.card h3{font:700 26px/1.1 Merriweather,Georgia,serif;margin:6px 0 4px;text-wrap:balance;color:var(--head)}
+.card .meta{color:var(--muted);font-size:15px;margin:0}
+.card p{margin:12px 0 0}
+.card .todo{color:var(--muted);font-style:italic}
+.tag{display:inline-block;font-size:14px;font-weight:600;text-transform:uppercase;color:var(--custody)}
+.tag.operation{color:var(--op)}
+.photo{margin:0 0 14px}
+.photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 25%;border-radius:2px;background:var(--rule)}
+.photo figcaption{font-size:13px;color:var(--muted);margin-top:5px}
+.nophoto{display:grid;place-items:center;height:64px;margin:0 0 14px;border:1px dashed var(--line);border-radius:2px;color:var(--muted);font-size:14px}
+.accounts{display:grid;gap:10px;margin-top:14px}
+.accounts div{border-left:3px solid var(--line);padding:2px 0 2px 12px;font-size:15px}
+.accounts h4{margin:0 0 2px;font-size:14px;font-weight:600;color:var(--muted)}
+.cause{margin-top:14px;border-left:3px solid var(--custody);padding:2px 0 2px 12px;font-size:15px}
+.cause.operation{border-left-color:var(--op)}
+.cause h4{margin:0 0 2px;font-size:14px;font-weight:600;color:var(--muted)}
+.cause p{margin:0}
+.cause small{display:block;margin-top:4px;color:var(--muted);font-size:14px}
+.nr{display:inline-block;margin:0 0 4px;padding:2px 8px;border-radius:2px;background:var(--custody);color:#fff;font-size:13px;font-weight:600}
+.src{margin-top:14px;font-size:15px}
+.src a{overflow-wrap:anywhere}
+
+.lede{max-width:62ch;margin:10px 0 0;color:var(--muted)}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:0 28px;margin:18px 0 0;padding:0;list-style:none}
+.names li.yr{grid-column:1/-1}
+.names h3{font:700 20px Merriweather,Georgia,serif;margin:22px 0 6px;color:var(--head)}
+.names button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);color:var(--ink);font:15px/1.35 "Source Sans Pro","Helvetica Neue",Helvetica,Arial,sans-serif;padding:8px 0;cursor:pointer;min-height:44px}
+.names button small{color:var(--muted);font-size:14px}
+.names button.on{font-weight:600}
+
+.foot{background:var(--navy);color:#d6dbe6}
+.foot h2{color:#fff;font-size:22px}
+.foot p{font-size:15px;max-width:75ch}
+.foot a{color:#fff}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.card{position:static;max-height:none}}
+@media(max-width:600px){.count{margin-left:0}#map{height:58vh}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="band">
+    <div class="masthead">
+      <svg class="seal" viewBox="0 0 120 120" role="img" aria-label="RHE 309J student project emblem">
+        <defs>
+          <path id="ringTop" d="M17,60 A43,43 0 0,1 103,60"/>
+          <path id="ringBottom" d="M10,60 A50,50 0 0,0 110,60"/>
+        </defs>
+        <circle cx="60" cy="60" r="59" fill="#ffffff"/>
+        <circle cx="60" cy="60" r="56" fill="#1a4480"/>
+        <circle cx="60" cy="60" r="37" fill="#0c132c" stroke="#ffffff" stroke-width="1.5"/>
+        <circle cx="13" cy="60" r="1.8" fill="#ffffff"/>
+        <circle cx="107" cy="60" r="1.8" fill="#ffffff"/>
+        <text class="ring"><textPath href="#ringTop" startOffset="50%" text-anchor="middle">STUDENT PROJECT</textPath></text>
+        <text class="ring"><textPath href="#ringBottom" startOffset="50%" text-anchor="middle">UT AUSTIN · FALL 2026</textPath></text>
+        <text class="mid" x="60" y="57" text-anchor="middle">RHE</text>
+        <text class="mid" x="60" y="77" text-anchor="middle">309J</text>
+      </svg>
+      <div>
+        <p class="byline">Student project by Josue Ortiz · RHE 309J, The University of Texas at Austin · Not affiliated with ICE or DHS</p>
+        <h1>Deaths connected to ICE since January 2025</h1>
+      </div>
+    </div>
+    <p class="lede">Each pin is one person who died in Immigration and Customs Enforcement custody or during an immigration enforcement operation. Select a pin or a name to see who they were.</p>
+    <ul class="stats" id="stats"></ul>
+    <p id="status">Loading map data…</p>
+  </div>
+</header>
+
+<div class="bar">
+  <div class="band row">
+    <label class="chip"><input type="checkbox" id="fCustody" checked><span class="dot"></span>Died in custody</label>
+    <label class="chip"><input type="checkbox" id="fOp" checked><span class="dot op"></span>Died during an operation</label>
+    <button class="btn" id="tx" type="button">Zoom to Texas</button>
+    <button class="btn" id="us" type="button">Whole U.S.</button>
+    <label class="pick"><span class="sr">State or territory</span><select id="fState"><option value="">All states and territories</option></select></label>
+  </div>
+</div>
+<div class="soft">
+  <div class="band row">
+    <button class="btn" id="play" type="button">Play</button>
+    <div class="time"><input type="range" id="month" min="0" max="0" value="0" aria-label="Show deaths through month"><output id="monthLabel" for="month"></output></div>
+    <span class="count" id="count"></span>
+  </div>
+</div>
+
+<main class="band">
+  <div class="stage">
+    <div id="map" role="region" aria-label="Map of deaths"></div>
+    <aside class="card" id="card" aria-live="polite">
+      <p class="meta">Select a pin or a name.</p>
+      <p><span class="dot"></span>Red circles mark deaths in ICE custody, placed at the person's last detention facility.</p>
+      <p><span class="dot op"></span>Blue diamonds mark deaths during enforcement operations, placed at the approximate location.</p>
+      <p class="meta">Where several people died at one facility, their pins form a ring around it.</p>
+    </aside>
+  </div>
+</main>
+
+<section class="band" style="padding-top:0">
+  <h2>Names</h2>
+  <p class="lede">Everyone shown on the map with the current filters, in order of death.</p>
+  <ul class="names" id="names"></ul>
+</section>
+
+<footer class="foot">
+  <div class="band">
+    <h2>Sources and method</h2>
+    <p>Deaths in custody: <a href="https://github.com/uclalawbehindbars/ICE_custody_mortality">UCLA Law Behind Bars Data Project, ICE custody mortality dataset</a> (validated file, updated November 19, 2026), built on records compiled by Andrew Free and checked against ICE press releases and detainee death reports. Each custody pin links to ICE's own notice.</p>
+    <p>Deaths during operations: compiled from news coverage (Associated Press, Al Jazeera, NBC News, The Week, Newsweek, Michigan Advance and others), linked on each entry. Included are people who died during on-duty, interior immigration enforcement, either shot by agents or killed while fleeing them. Border incidents, an off-duty shooting, and shootings people survived are not included. Locations for these entries are approximate.</p>
+    <p>Causes of death: ICE press releases and detainee death reports (as summarized in Wikipedia's <a href="https://en.wikipedia.org/wiki/List_of_deaths_in_ICE_detention">List of deaths in ICE detention</a>), medical examiner and autopsy findings, and news coverage, linked on each card. "No official cause made public" means ICE had not released a cause or the autopsy was still pending when this was compiled (November 2026).</p>
+    <p>Names and photos: names are spelled as they appear in ICE records or the main news source for each entry, and families sometimes spell them differently. For example, Guillermo Pascual Verganza's family and KPBS write his last name "Vergansa." Photos come from families, fundraisers, and news coverage and are credited on each card. Some show the person with family members, and a few show a memorial or a relative holding their picture.</p>
+    <p>Colors are taken from ICE.gov to echo the agency's own death notices. Map shapes: U.S. Census Bureau cartographic boundaries via us-atlas. Built with Leaflet.</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+/* Optional street-map tiles for local use or GitHub Pages (blocked inside a claude.ai artifact).
+   Example: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png' */
+const TILE_URL = '';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+const fmtShort = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'});
+const fmtMonth = ym => new Date(ym + '-15T12:00:00').toLocaleDateString('en-US', {month:'long', year:'numeric'});
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const US = [[24.4,-125],[49.5,-66.9]], TX = [[25.8,-106.7],[36.6,-93.5]];
+
+const map = L.map('map', {zoomSnap:.25, minZoom:2, attributionControl:true}).fitBounds(US);
+map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+if (TILE_URL) L.tileLayer(TILE_URL, {attribution:'&copy; OpenStreetMap contributors &copy; CARTO', maxZoom:18}).addTo(map);
+
+const STATES = {AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',
+  DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',
+  KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',
+  MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',
+  NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',
+  SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',
+  WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',PR:'Puerto Rico',GU:'Guam',VI:'U.S. Virgin Islands',AS:'American Samoa',
+  MP:'Northern Mariana Islands'};
+const TERRITORIES = new Set(['PR','GU','VI','AS','MP']);
+// Names the map file uses where they differ from STATES.
+const SHAPE_NAME = {MP:'Commonwealth of the Northern Mariana Islands', VI:'United States Virgin Islands'};
+const nameOf = ab => STATES[ab] || ab;
+const shapes = new Map();
+
+let rows = [], months = [], selected = null, timer = null, groups = new Map();
+const layer = L.layerGroup().addTo(map);
+
+function ring() {
+  // Spread people who share one location into a small ring, recomputed per zoom.
+  for (const g of groups.values()) {
+    const n = g.length, r = n > 1 ? Math.min(5 + n * 1.6, 18) : 0;
+    const base = map.latLngToLayerPoint(g[0].ll);
+    g.forEach((row, i) => {
+      const a = 2 * Math.PI * i / n - Math.PI / 2;
+      row.marker.setLatLng(map.layerPointToLatLng(base.add([r * Math.cos(a), r * Math.sin(a)])));
+    });
+  }
+}
+map.on('zoomend', ring);
+
+function visible() {
+  const showC = $('#fCustody').checked, showO = $('#fOp').checked;
+  const cutoff = months[+$('#month').value], st = $('#fState').value;
+  return rows.filter(r => (r.type === 'custody' ? showC : showO) && r.date_of_death.slice(0, 7) <= cutoff && (!st || r.state === st));
+}
+
+function render() {
+  const vis = visible();
+  layer.clearLayers();
+  vis.forEach(r => layer.addLayer(r.marker));
+  if (selected) selected.marker.getElement()?.classList.add('on');
+  $('#monthLabel').textContent = 'Through ' + fmtMonth(months[+$('#month').value]);
+  $('#count').textContent = `Showing ${vis.length} of ${rows.length}`;
+  let html = '', year = '';
+  vis.forEach(r => {
+    if (r.year !== year) { year = r.year; html += `<li class="yr"><h3>${esc(year)}</h3></li>`; }
+    html += `<li><button type="button" data-id="${esc(r.id)}" class="${r === selected ? 'on' : ''}">`
+      + `<span class="dot${r.type === 'operation' ? ' op' : ''}"></span>${esc(r.name)}`
+      + `${r.age ? ', ' + esc(r.age) : ''}<br><small>${esc(r.country)} · ${esc(fmtShort(r.date_of_death))} · ${esc(r.city)}, ${esc(nameOf(r.state))}</small></button></li>`;
+  });
+  $('#names').innerHTML = html || '<li class="lede">No one matches these filters.</li>';
+}
+
+// When the "No official cause made public" label shows, don't repeat it in the text.
+function causeText(r) {
+  let t = r.reported_cause || '';
+  if (r.cause_status === 'not released') t = t.replace(/^Not made public;?\s*/i, '');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+function show(r, pan) {
+  selected?.marker.getElement()?.classList.remove('on');
+  selected = r;
+  r.marker.getElement()?.classList.add('on');
+  document.querySelectorAll('.names button.on').forEach(b => b.classList.remove('on'));
+  document.querySelector(`.names button[data-id="${CSS.escape(r.id)}"]`)?.classList.add('on');
+  const op = r.type === 'operation';
+  const inName = r.city && r.place_name.includes(r.city);
+  const where = nameOf(r.state) + (TERRITORIES.has(r.state) ? ' (U.S. territory)' : '');
+  const place = [r.place_name, [inName ? '' : r.city, where].filter(Boolean).join(', ')].filter(Boolean).join(inName ? ', ' : ' · ');
+  const src = [r.source_1, r.source_2].filter(u => /^https?:\/\//.test(u))
+    .map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(op ? 'News source ' + (i + 1) : i ? 'ICE detainee death report' : 'ICE notice')}</a>`).join('<br>');
+  // Photos: a file in the images/ folder (or an https link), set in the CSV's photo column.
+  const pic = /^(images\/|https:\/\/)[^\s"'<>]+$/i.test(r.photo || '') ? r.photo : '';
+  const noPhoto = '<div class="nophoto">No public photo</div>';
+  $('#card').innerHTML =
+    (pic ? `<figure class="photo"><img src="${esc(pic)}" alt="Photo of ${esc(r.name)}" loading="lazy">`
+      + (r.photo_credit ? `<figcaption>Photo: ${esc(r.photo_credit)}</figcaption>` : '') + `</figure>` : noPhoto)
+    + `<span class="tag ${r.type}">${op ? 'Died during an enforcement operation' : 'Died in ICE custody'}</span>`
+    + `<h3>${esc(r.name)}</h3>`
+    + `<p class="meta">${[r.age && esc(r.age), esc(r.country)].filter(Boolean).join(' · ')}</p>`
+    + `<p class="meta">${esc(fmtDate(r.date_of_death))}</p>`
+    + `<p>${esc(place)}</p>`
+    + (r.how_died ? `<p>${esc(r.how_died)}.</p>` : '')
+    + (r.profile ? `<p>${esc(r.profile)}</p>` : `<p class="todo">Profile not written yet.</p>`)
+    + (r.reported_cause ? `<div class="cause ${r.type}"><h4>Reported cause of death</h4>`
+      + (r.cause_status === 'not released' ? `<span class="nr">No official cause made public</span>` : '')
+      + (causeText(r) ? `<p>${esc(causeText(r))}.</p>` : '')
+      + `<small>Source: ${esc(r.cause_source)}`
+      + (/^https?:\/\//.test(r.cause_link || '') ? ` · <a href="${esc(r.cause_link)}" target="_blank" rel="noopener">Read more</a>` : '')
+      + `</small></div>` : '')
+    + (r.cause_dispute ? `<div class="accounts"><div><h4>What others say</h4>${esc(r.cause_dispute)}</div></div>` : '')
+    + (r.official_account || r.other_account ? `<div class="accounts">`
+      + (r.official_account ? `<div><h4>Official account</h4>${esc(r.official_account)}</div>` : '')
+      + (r.other_account ? `<div><h4>Other accounts</h4>${esc(r.other_account)}</div>` : '') + `</div>` : '')
+    + (src ? `<p class="src">${src}</p>` : '');
+  $('#card .photo img')?.addEventListener('error', e => e.target.closest('figure').outerHTML = noPhoto);
+  if (pan) map.setView(r.ll, Math.max(map.getZoom(), 6), {animate: !reduced});
+}
+
+$('#names').addEventListener('click', e => {
+  const b = e.target.closest('button[data-id]');
+  const r = b && rows.find(x => x.id === b.dataset.id);
+  if (r) { show(r, true); $('#map').scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block:'center'}); }
+});
+['#fCustody', '#fOp', '#month'].forEach(s => $(s).addEventListener('input', render));
+$('#fState').addEventListener('change', () => {
+  const st = $('#fState').value, shape = shapes.get(SHAPE_NAME[st] || nameOf(st));
+  shapes.forEach(l => l.getElement()?.classList.toggle('on', l === shape));
+  render();
+  const pts = rows.filter(r => r.state === st).map(r => r.ll);
+  const bounds = !st ? L.latLngBounds(US) : shape ? shape.getBounds().extend(L.latLngBounds(pts)) : L.latLngBounds(pts);
+  const opts = {padding:[24, 24], maxZoom:8};
+  reduced ? map.fitBounds(bounds, opts) : map.flyToBounds(bounds, {...opts, duration:.8});
+});
+const pickState = v => { $('#fState').value = v; $('#fState').dispatchEvent(new Event('change')); };
+$('#tx').addEventListener('click', () => pickState('TX'));
+$('#us').addEventListener('click', () => pickState(''));
+$('#play').addEventListener('click', () => {
+  const s = $('#month'), b = $('#play');
+  if (timer) { clearInterval(timer); timer = null; b.textContent = 'Play'; return; }
+  if (+s.value >= +s.max) s.value = 0;
+  b.textContent = 'Pause'; render();
+  timer = setInterval(() => {
+    if (+s.value >= +s.max) { clearInterval(timer); timer = null; b.textContent = 'Play'; return; }
+    s.value = +s.value + 1; render();
+  }, reduced ? 120 : 450);
+});
+
+function stats() {
+  const n = t => rows.filter(t).length;
+  const items = [
+    [rows.length, 'people in total'],
+    [n(r => r.type === 'custody'), 'died in ICE custody'],
+    [n(r => r.type === 'operation'), 'died during operations'],
+    [n(r => r.state === 'TX'), 'in Texas'],
+    [n(r => r.cause_status === 'not released'), 'with no official cause made public'],
+  ];
+  $('#stats').innerHTML = items.map(([v, l]) => `<li><b>${esc(v)}</b><span>${esc(l)}</span></li>`).join('');
+}
+
+Promise.all([
+  fetch('states-10m.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+  fetch('deaths.csv').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }),
+]).then(([topo, csv]) => {
+  L.geoJSON(topojson.feature(topo, topo.objects.states), {
+    interactive:false, style:{className:'state'},
+    onEachFeature:(f, l) => shapes.set(f.properties.name, l),
+  }).addTo(map);
+  rows = Papa.parse(csv, {header:true, skipEmptyLines:true}).data
+    .filter(r => r.lat && r.lng && r.date_of_death)
+    .sort((a, b) => a.date_of_death.localeCompare(b.date_of_death));
+  rows.forEach(r => {
+    r.ll = L.latLng(+r.lat, +r.lng);
+    r.marker = L.marker(r.ll, {
+      icon: L.divIcon({className:'pin ' + (r.type === 'operation' ? 'operation' : 'custody'), html:'<i></i>', iconSize:[12,12]}),
+      title: r.name, keyboard:true, riseOnHover:true,
+    }).on('click', () => show(r, false));
+    const key = (+r.lat).toFixed(3) + ',' + (+r.lng).toFixed(3);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  });
+  const first = rows[0].date_of_death.slice(0, 7), last = rows.at(-1).date_of_death.slice(0, 7);
+  for (let d = new Date(first + '-15'); ; d.setMonth(d.getMonth() + 1)) {
+    const ym = d.toISOString().slice(0, 7); months.push(ym); if (ym >= last) break;
+  }
+  $('#month').max = months.length - 1; $('#month').value = months.length - 1;
+  const perState = {};
+  rows.forEach(r => perState[r.state] = (perState[r.state] || 0) + 1);
+  $('#fState').insertAdjacentHTML('beforeend', Object.entries(perState)
+    .sort((a, b) => b[1] - a[1] || nameOf(a[0]).localeCompare(nameOf(b[0])))
+    .map(([ab, n]) => `<option value="${esc(ab)}">${esc(nameOf(ab))}${TERRITORIES.has(ab) ? ' (territory)' : ''} (${n})</option>`).join(''));
+  ring(); stats(); render();
+  $('#status').textContent = `Custody data through ${fmtDate(rows.filter(r => r.type === 'custody').at(-1).date_of_death)}.`;
+}).catch(err => {
+  $('#status').textContent = 'Could not load the data files. If you opened this page straight from a folder, run a local server in that folder (see README) and open it through http://localhost.';
+  console.error(err);
+});
+}
+</script>
+</body>
+</html>
