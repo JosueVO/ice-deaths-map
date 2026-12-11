@@ -14,8 +14,9 @@ Causes of death: merged from causes.csv (see make_causes.py), matched by name.
 Usage:
   python3 -I build_csv.py <ucla_csv> <causes_csv> <out_csv> [previous_deaths_csv]
 
-If previous_deaths_csv is given, any profile, photo, or photo_credit already
-filled in there is kept, so rebuilding never wipes your own edits.
+If previous_deaths_csv is given, any profile, profile_source, photo, or
+photo_credit already filled in there is kept, so rebuilding never wipes your
+own edits.
 """
 import csv
 import sys
@@ -25,12 +26,12 @@ START = "2025-01-01"
 FIELDS = [
     "id", "name", "age", "country", "date_of_death", "year", "type",
     "place_name", "city", "state", "lat", "lng", "location_precision",
-    "how_died", "agency", "official_account", "other_account", "profile",
+    "how_died", "agency", "official_account", "other_account", "profile", "profile_source",
     "reported_cause", "cause_source", "cause_status", "cause_dispute", "cause_link",
     "source_1", "source_2", "photo", "photo_credit",
 ]
 CAUSE_FIELDS = ["reported_cause", "cause_source", "cause_status", "cause_dispute", "cause_link"]
-KEEP_FIELDS = ["profile", "photo", "photo_credit"]
+KEEP_FIELDS = ["profile", "profile_source", "photo", "photo_credit"]
 
 STATE_ABBR = {
     "Alabama": "AL", "Arizona": "AZ", "California": "CA", "Colorado": "CO",
@@ -185,6 +186,13 @@ NAME_FIXES = {
 }
 
 
+# Facility names the source data gets wrong, corrected to the name in ICE's own
+# press releases and detainee death reports (the coordinates are already right).
+PLACE_FIXES = {
+    "Karnes County Correctional Center": "Karnes County Immigration Processing Center",
+}
+
+
 def clean_name(name):
     # The UCLA file lists ICE's mistaken name as an alias; keep the real name only.
     name = name.split(" Aka ")[0].strip()
@@ -204,6 +212,7 @@ def main(src, causes_path, out, previous=None):
         name = clean_name(clean(r["name"]))
         death_place = clean(r["death_location"])
         facility = clean(r["detention_center_name"])
+        facility = PLACE_FIXES.get(facility, facility)
         same_place = death_place.lower() == facility.lower()
         how = f"Died at {death_place}" if death_place and not same_place else ""
         rows.append({
