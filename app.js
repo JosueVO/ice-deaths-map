@@ -5,13 +5,17 @@
    Example: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png' */
 const TILE_URL = '';
 
-/* Photos are turned off. Each card leads with the person's written profile instead, and the
-   coverage linked on each card shows photos where families or outlets published them.
-   The photo and photo_credit columns stay in deaths.csv. To show photos again, set this to true
-   and upload the images/ folder. */
-const SHOW_PHOTOS = false;
+/* Photos from the images/ folder, set in the CSV's photo column. Set this to false to hide every
+   photo (each card then leads with the person's written profile alone). */
+const SHOW_PHOTOS = true;
 
 const $ = s => document.querySelector(s);
+
+// If the libraries in vendor/ didn't load (for example, the folder wasn't uploaded), say so instead of showing a blank map.
+if (!window.L || !window.Papa || !window.topojson) {
+  $('#status').textContent = 'The map could not start because its code files did not load. Check that the vendor folder is uploaded next to index.html.';
+  throw new Error('Missing vendor/ scripts');
+}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
 const fmtDay = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {month:'long', day:'numeric'});
@@ -103,7 +107,7 @@ function show(r, pan) {
   const place = [r.place_name, [inName ? '' : r.city, where].filter(Boolean).join(', ')].filter(Boolean).join(inName ? ', ' : ', ');
   const src = [r.source_1, r.source_2].filter(u => /^https?:\/\//.test(u))
     .map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(op ? 'News source ' + (i + 1) : i ? 'ICE detainee death report' : 'ICE notice')}</a>`).join('<br>');
-  // Photos are off (see SHOW_PHOTOS): the card opens with who the person was, in their written profile.
+  // Photo on top when there is one (see SHOW_PHOTOS), then who the person was, in their written profile.
   const pic = SHOW_PHOTOS && /^(images\/|https:\/\/)[^\s"'<>]+$/i.test(r.photo || '') ? r.photo : '';
   const noPhoto = SHOW_PHOTOS ? '<p class="meta nopic">No public photo</p>' : '';
   $('#card').innerHTML =

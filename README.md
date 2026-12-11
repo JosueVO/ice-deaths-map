@@ -53,7 +53,7 @@ No installation is needed. The link above opens in any browser.
 | `scripts/make_causes.py` | Script that wrote `causes.csv` |
 | `scripts/add_profiles.py` | The short profile of each person and the source it came from, written into `deaths.csv` |
 | `scripts/make_cities.py` | Script that built `cities.json` from GeoNames |
-| `images/` | Not part of the site anymore: photos are turned off (see Photos below). Delete this folder from the repo |
+| `images/` | Photos shown on each person's card |
 | `fonts/` | Source Sans Pro and Merriweather (regular for names, bold for titles), the open-source fonts of the U.S. Web Design System, with their licenses |
 | `share.png` | The preview image that shows when the link is posted (a map with pins only, no photos of people) |
 | `favicon.svg` | The small icon in the browser tab |
@@ -64,9 +64,15 @@ When the link is posted on social media or in a text, the preview shows the page
 
 ## Photos
 
-Photos are turned off. Each card opens with the person's written profile instead, and the coverage linked on each card shows photos where families or news outlets published them. This keeps the site from hosting pictures that belong to other people.
+Each card shows a photo when one is set in the `photo` column of `deaths.csv`, with the credit from `photo_credit`. To hide every photo, set `SHOW_PHOTOS` to `false` near the top of `app.js`; each card then leads with the person's written profile alone.
 
-The `photo` and `photo_credit` columns stay in `deaths.csv` as a record of where photos were published. To show photos again, set `SHOW_PHOTOS` to `true` near the top of `app.js` and upload the `images/` folder. If you do, remove each photo's hidden metadata first (camera, date, GPS location): on a Mac, open it in Preview, choose Tools > Show Inspector, and on the GPS tab click Remove Location Info; on Windows, right-click the file > Properties > Details > Remove Properties and Personal Information.
+To add a photo:
+
+1. Save it into the `images/` folder with a simple name, like `images/isidro-perez.jpg`, under about 300 KB.
+2. Remove its hidden metadata (camera, date, GPS location). On a Mac, open it in Preview, choose Tools > Show Inspector, and on the GPS tab click Remove Location Info; on Windows, right-click the file > Properties > Details > Remove Properties and Personal Information. All current photos have none.
+3. Put the path in the person's `photo` column and the credit in `photo_credit` (for example, `Family photo via NBC News`), then upload the image and `deaths.csv`.
+
+Only use photos that a family or news outlet has made public, and always fill in the credit. If the `photo` column is empty, the card says "No public photo."
 
 ## Running it locally (optional)
 
@@ -90,7 +96,7 @@ Then open http://localhost:8000.
 ## Third-party material
 
 - **Data.** Deaths in custody come from the UCLA Law Behind Bars Data Project (built on Andrew Free's records). Deaths during operations come from the news sources linked on each entry. Facts like names, dates and places are credited to their sources.
-- **Photos** are not shown or hosted here. The `photo` and `photo_credit` columns in `deaths.csv` only record where photos were published.
+- **Photos** belong to the families, photographers and outlets credited on each card. They are shown for remembrance and education and are not covered by any license in this repo. Do not reuse them from here.
 - **Code libraries:** Leaflet (BSD 2-Clause), PapaParse (MIT) and topojson-client (ISC), with licenses in `vendor/`.
 - **Fonts:** Source Sans Pro and Merriweather, SIL Open Font License, with licenses in `fonts/`.
 - **City list:** GeoNames, CC BY 4.0, license in `LICENSE-cities-geonames.txt`.
@@ -98,4 +104,4 @@ Then open http://localhost:8000.
 
 ## Removal requests
 
-The page footer says anyone can ask for something on a card about them or their family to be changed or taken down. To change a profile, edit that person's row in `scripts/add_profiles.py` (or the `profile` cell in `deaths.csv`) and upload the updated `deaths.csv`.
+The page footer says anyone can ask for a photo, or anything on a card about them or their family, to be changed or taken down. To remove a photo: clear that person's `photo` and `photo_credit` cells in `deaths.csv`, upload it, and delete the image from `images/`. To change a profile, edit that person's row in `scripts/add_profiles.py` (or the `profile` cell in `deaths.csv`) and upload the updated `deaths.csv`.
