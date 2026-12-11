@@ -1,0 +1,170 @@
+@font-face{font-family:"Source Sans Pro";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/source-sans-pro-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans Pro";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/source-sans-pro-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Source Sans Pro";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/source-sans-pro-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans Pro";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/source-sans-pro-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Merriweather";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/merriweather-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Merriweather";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/merriweather-latin-700-normal.woff2) format("woff2")}
+/* VOICE: a memorial, quiet and exact; every pin a person.
+   IDEA: the agency's own web palette, turned to show what its notices leave out. No seal, no wordmark, no government banner.
+   FIRST MOMENT: one question, "How close is this to you?", with the search box as the largest thing on the page.
+   The dotted line that draws from your city to the nearest pin is the only motion, and it only runs after a search.
+   COLOUR and TYPE: ICE.gov colors sampled from screenshots: navy #0c132c, blue #1a4480, red #c41230, link #005289,
+   grays #303030 #f0f0f0 #515f72. Red and blue mark pins only; everything else stays navy and gray.
+   On navy, text is white or #c9d1e0, nothing else.
+   Merriweather for names and titles (names set like an engraved list), Source Sans Pro for text,
+   the U.S. Web Design System fonts ICE.gov is built on, self-hosted in fonts/.
+   SPACING: margins, padding and gaps use 8, 16, 24, 32, 48 and 64px only.
+   LAYOUT: navy header with the search, then the map (filters folded above it), then every name, then what isn't known,
+   then how this was made, with the class emblem at the very end. On phones the same order, card under the map. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0c132c);--ink:light-dark(#191919,#e8ebf1);--head:light-dark(#1b2440,#ffffff);--muted:light-dark(#515f72,#a9b4c4);
+ --navy:#0c132c;--soft:light-dark(#f0f0f0,#141c38);--onnavy:#c9d1e0;
+ --sea:light-dark(#eceef1,#0a1024);--land:light-dark(#ffffff,#1b2444);--line:light-dark(#c6cbd2,#34406a);--rule:light-dark(#dfe1e2,#26304f);
+ --solid:light-dark(#0c132c,#e8ebf1);--onsolid:light-dark(#ffffff,#0c132c);
+ --custody:light-dark(#c41230,#f0566b);--op:light-dark(#1a4480,#7fa7e6);--link:light-dark(#005289,#8cc0f0);--ring:light-dark(#ffffff,#0c132c);
+ --focus:#2491ff;--sans:"Source Sans Pro","Helvetica Neue",Helvetica,Arial,sans-serif;--serif:Merriweather,Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--sans);overflow-x:clip}
+a{color:var(--link)}
+.band{padding:clamp(32px,4.5vw,64px) max(5vw,16px);max-width:1340px;margin:0 auto}
+h1,h2{font-family:var(--serif);font-weight:700;line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,30px);color:var(--head)}
+p,li{text-wrap:pretty}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lede{max-width:62ch;margin:8px 0 0;color:var(--muted)}
+.fine{font-size:14px;color:var(--muted)}
+.btn{min-height:44px;padding:0 16px;border-radius:4px;font:600 15px var(--sans);cursor:pointer}
+
+/* Header: who made this, what it is, and the question. */
+.top{background:var(--navy);color:#fff;border-bottom:1px solid var(--rule)}
+.top .band{padding-block:clamp(24px,4vw,48px)}
+.byline{margin:0 0 16px;font-size:15px;color:var(--onnavy);max-width:62ch}
+.top h1{font-size:clamp(36px,5.2vw,60px);line-height:1.08;max-width:9.6em;color:#fff}
+.top .lede{max-width:60ch;margin:24px 0 0;color:var(--onnavy);font-size:clamp(17px,1.5vw,19px)}
+.ask{margin:clamp(24px,3.4vw,48px) 0 0;max-width:48rem}
+.ask h2{color:#fff;font-size:clamp(23px,2.6vw,30px)}
+.askrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.askrow input{flex:1 1 300px;min-height:60px;padding:0 16px;border:2px solid #fff;border-radius:4px;background:#fff;color:#0c132c;font:400 20px var(--sans)}
+.askrow input::placeholder{color:#5b6478}
+.askrow .btn{min-height:60px;padding:0 24px;font-size:17px;background:#1a4480;color:#fff;border:2px solid #fff}
+.askrow .btn.ghost{background:transparent}
+.ask .fine{margin:8px 0 0;color:var(--onnavy)}
+.ask .alt{margin:8px 0 0;font-size:16px}
+.ask .alt a{color:#fff}
+#status{color:var(--onnavy);font-size:15px;margin:16px 0 0}
+
+/* The map, with the search result around it */
+#result .band{padding-top:clamp(24px,3vw,32px)}
+/* After a search: the key sentence sits right above the map, the rest right below it. */
+#nearLead:empty,#nearMore:empty{display:none}
+#nearLead{max-width:78ch;margin:0 0 16px;font-size:clamp(18px,1.6vw,20px);line-height:1.5;color:var(--head)}
+#nearLead p,#nearMore p{margin:0}
+#nearMore{font-size:16px}
+#nearMore p+p{margin-top:8px}
+.lnk{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--link);text-decoration:underline;cursor:pointer}
+.more{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;padding:0;list-style:none}
+.more button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:15px var(--sans);cursor:pointer;text-align:left}
+.more button small{color:var(--muted);font-size:14px}
+
+.tools{margin:0 0 16px;border-block:1px solid var(--rule)}
+.tools summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--head);cursor:pointer}
+.tools .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:0 0 16px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--custody);vertical-align:-1px;margin-right:8px;box-shadow:0 0 0 1.5px var(--ring)}
+.dot.op{background:var(--op);border-radius:2px;transform:rotate(45deg) scale(.9)}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:4px;cursor:pointer;font-size:15px;user-select:none}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip:has(input:checked){border-color:var(--solid);box-shadow:inset 0 0 0 1px var(--solid)}
+.chip:has(input:not(:checked)){opacity:.55}
+.chip:has(input:not(:checked)) .dot{background:transparent}
+.chip:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.tools .btn{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.tools .btn.play{background:var(--solid);color:var(--onsolid);border:0;min-width:84px}
+.pick select{min-height:44px;max-width:100%;padding:0 16px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:600 15px var(--sans);cursor:pointer}
+.time{display:flex;align-items:center;gap:16px;flex:1 1 300px}
+.time input{flex:1;accent-color:#1a4480;height:44px}
+.time output{font-size:15px;white-space:nowrap;min-width:13ch}
+.count{font-size:15px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.state.on{stroke:var(--op);stroke-width:2;fill:color-mix(in srgb,var(--op) 7%,var(--land))}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,352px);gap:16px 24px;align-items:start}
+#map{grid-column:1;grid-row:1;height:clamp(420px,66vh,720px);border-radius:2px;background:var(--sea);border:1px solid var(--rule)}
+#nearMore{grid-column:1;grid-row:2}
+.stage .card{grid-column:2;grid-row:1 / span 2}
+.leaflet-container{font:inherit;background:var(--sea)}
+.leaflet-control-attribution{font-size:11px;background:color-mix(in srgb,var(--bg) 80%,transparent)!important;color:var(--muted)}
+.leaflet-control-attribution a{color:var(--muted)}
+.leaflet-bar a{background:var(--bg);color:var(--ink);border-color:var(--rule)}
+.state{fill:var(--land);stroke:var(--line);stroke-width:.8;fill-opacity:1}
+.pin{border-radius:50%}
+.pin i{display:block;width:100%;height:100%;border-radius:50%;background:var(--custody);border:1.5px solid var(--ring);box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink) 30%,transparent)}
+.pin.operation i{background:var(--op);border-radius:2px;transform:rotate(45deg) scale(.92)}
+.pin.on{outline:2.5px solid var(--ink);outline-offset:3px}
+.here i{display:block;width:100%;height:100%;background:var(--bg);border:3px solid var(--ink);border-radius:2px;transform:scale(var(--pin,1))}
+.leaflet-tooltip.hereTip,.leaflet-tooltip.distTip{background:var(--bg);color:var(--ink);border:1px solid var(--line);font:600 var(--lab,14px)/1.3 var(--sans);padding:.2em .5em;box-shadow:none}
+.neartight .leaflet-tooltip.distTip{display:none}
+.nearline{stroke:var(--ink);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:0 9;fill:none}
+
+/* The person's card. Sections are separated by a thin rule above each heading. */
+.card{background:var(--soft);border-radius:2px;padding:24px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+.card h3{font:700 26px/1.15 var(--serif);margin:8px 0;text-wrap:balance;color:var(--head)}
+.card .meta{color:var(--muted);font-size:15px;margin:0}
+.card p{margin:16px 0 0}
+.tag{display:inline-block;font-size:15px;font-weight:600;color:var(--muted)}
+.photo{margin:0 0 16px}
+.photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 25%;border-radius:2px;background:var(--rule)}
+.photo figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+.accounts{display:grid;gap:16px;margin-top:16px}
+.accounts div{border-top:1px solid var(--line);padding-top:16px;font-size:15px}
+.accounts h4,.sect h4{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--muted)}
+.sect{margin-top:16px;border-top:1px solid var(--line);padding-top:16px;font-size:15px}
+.sect p{margin:0}
+.sect p+p{margin-top:8px}
+.sect small{display:block;margin-top:8px;color:var(--muted);font-size:14px}
+/* The profile is the heart of the card: set in the same serif as the names. */
+.card .profile{font:400 17px/1.65 var(--serif);color:var(--head);margin:16px 0 0}
+.nr{display:inline-block;margin:0 0 8px;padding:0 8px;line-height:1.75;border:1px solid var(--head);border-radius:2px;color:var(--head);font-size:14px;font-weight:600}
+.src{margin-top:16px;font-size:15px}
+.src a{overflow-wrap:anywhere}
+.card .psrc{display:block;margin-top:8px;color:var(--muted);font-size:14px}
+
+/* Names, set like a memorial list. The lists under "What isn't known" use the same style. */
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,272px),1fr));gap:0 32px;margin:24px 0 0;padding:0;list-style:none}
+.names li.yr{grid-column:1/-1}
+.names h3{font:700 22px var(--serif);margin:32px 0 8px;color:var(--head)}
+.names button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);color:var(--ink);font:15px/1.4 var(--sans);padding:8px 0;cursor:pointer;min-height:48px}
+.names .nm{display:block;font:400 18px/1.35 var(--serif);color:var(--head)}
+.names .nm .dot{width:9px;height:9px;vertical-align:1px}
+.names button small{display:block;color:var(--muted);font-size:14px}
+.names button.on .nm{font-weight:700}
+.names button:hover .nm{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.unknown .names{grid-template-columns:repeat(auto-fill,minmax(min(100%,176px),1fr));gap:0 24px;margin-top:16px}
+.unknown .names .nm{font-size:17px}
+
+/* What isn't known */
+.unknown{border-top:1px solid var(--rule)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:32px 64px;margin-top:24px}
+.cols h3{font:700 20px/1.3 var(--serif);margin:0;color:var(--head)}
+.cols p{margin:8px 0 0;max-width:58ch}
+
+/* How this was made */
+.foot{background:var(--navy);color:var(--onnavy)}
+.foot h2{color:#fff;font-size:24px}
+.foot h3{color:#fff;font:700 17px var(--sans);margin:24px 0 0}
+.foot p{font-size:15px;max-width:75ch;margin:8px 0 0}
+.foot a{color:#fff}
+.made{display:flex;align-items:center;gap:16px;margin-top:48px;padding-top:24px;border-top:1px solid #26304f}
+.foot .made p{margin:0}
+.seal{flex:none;width:72px;height:72px}
+.seal .ring{font:600 8.6px var(--sans);letter-spacing:.09em;fill:#ffffff}
+.seal .mid{font:700 18px var(--serif);fill:#ffffff}
+
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}#map,#nearMore,.stage .card{grid-column:auto;grid-row:auto}.card{position:static;max-height:none}}
+@media(max-width:600px){
+ .askrow .btn{flex:1 1 100%}
+ .count{margin-left:0}
+ #map{height:56vh}
+ .names h3{margin-top:24px}
+}
