@@ -23,6 +23,8 @@ const fmtMonth = ym => new Date(ym + '-15T12:00:00').toLocaleDateString('en-US',
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const US = [[24.4,-125],[49.5,-66.9]], TX = [[25.8,-106.7],[36.6,-93.5]];
 const NO_STORY = 'No family statement or profile of';
+// Each pin's clickable area is bigger than the dot you see: 24px with a mouse, 32px on touch screens.
+const HIT = matchMedia('(pointer: coarse)').matches ? 32 : 24;
 
 // "Filter the map" starts folded on every screen, so the map comes before its controls.
 
@@ -50,7 +52,8 @@ const layer = L.layerGroup().addTo(map);
 function ring() {
   // Spread people who share one location into a small ring, recomputed per zoom.
   for (const g of groups.values()) {
-    const n = g.length, r = n > 1 ? Math.min(5 + n * 1.6, 18) : 0;
+    // Far enough apart that neighbors' clickable areas barely overlap.
+    const n = g.length, r = n > 1 ? Math.max(HIT * 0.42, HIT * n * 0.13) : 0;
     const base = map.latLngToLayerPoint(g[0].ll);
     g.forEach((row, i) => {
       const a = 2 * Math.PI * i / n - Math.PI / 2;
@@ -365,7 +368,7 @@ Promise.all([
   rows.forEach(r => {
     r.ll = L.latLng(+r.lat, +r.lng);
     r.marker = L.marker(r.ll, {
-      icon: L.divIcon({className:'pin ' + (r.type === 'operation' ? 'operation' : 'custody'), html:'<i></i>', iconSize:[12,12]}),
+      icon: L.divIcon({className:'pin ' + (r.type === 'operation' ? 'operation' : 'custody'), html:'<i></i>', iconSize:[HIT, HIT]}),
       title: r.name, keyboard:true, riseOnHover:true,
     }).on('click', () => show(r, false));
     const key = (+r.lat).toFixed(3) + ',' + (+r.lng).toFixed(3);

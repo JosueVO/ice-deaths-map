@@ -98,10 +98,15 @@ p,li{text-wrap:pretty}
 .leaflet-control-attribution a{color:var(--muted)}
 .leaflet-bar a{background:var(--bg);color:var(--ink);border-color:var(--rule)}
 .state{fill:var(--land);stroke:var(--line);stroke-width:.8;fill-opacity:1}
-.pin{border-radius:50%}
-.pin i{display:block;width:100%;height:100%;border-radius:50%;background:var(--custody);border:1.5px solid var(--ring);box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink) 30%,transparent)}
+/* The pin element is the clickable area (24px, or 32px on touch screens); the dot inside stays 12px. */
+.pin{display:grid;place-items:center;border-radius:50%;cursor:pointer;outline:none}
+.pin i{display:block;width:12px;height:12px;border-radius:50%;background:var(--custody);border:1.5px solid var(--ring);box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink) 30%,transparent);transition:transform .12s ease-out}
 .pin.operation i{background:var(--op);border-radius:2px;transform:rotate(45deg) scale(.92)}
-.pin.on{outline:2.5px solid var(--ink);outline-offset:3px}
+.pin:hover i,.pin:focus-visible i{transform:scale(1.4)}
+.pin.operation:hover i,.pin.operation:focus-visible i{transform:rotate(45deg) scale(1.3)}
+.pin:focus-visible i{outline:3px solid var(--focus);outline-offset:3px}
+.pin.on i{outline:2.5px solid var(--ink);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.pin i{transition:none}}
 .here i{display:block;width:100%;height:100%;background:var(--bg);border:3px solid var(--ink);border-radius:2px;transform:scale(var(--pin,1))}
 .leaflet-tooltip.hereTip,.leaflet-tooltip.distTip{background:var(--bg);color:var(--ink);border:1px solid var(--line);font:600 var(--lab,14px)/1.3 var(--sans);padding:.2em .5em;box-shadow:none}
 .neartight .leaflet-tooltip.distTip{display:none}
